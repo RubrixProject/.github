@@ -1,0 +1,26 @@
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  required:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Check community files and navigation
+        shell: python
+        run: |
+          import pathlib, re
+          for name in ("profile/README.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", "LICENSE"):
+              assert pathlib.Path(name).stat().st_size > 100, name
+          for page in pathlib.Path(".").rglob("*.md"):
+              for href in re.findall(r"\]\(([^)#]+)\)", page.read_text()):
+                  if not href.startswith("https://"):
+                      assert (page.parent / href).exists(), (page, href)
